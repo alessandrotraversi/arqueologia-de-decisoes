@@ -51,7 +51,7 @@ Tenta resolver e no final gera um relatorio no chat validando todo os
 requisitos para o envio.
 ```
 
-A partir daí, o Claude conduziu a investigação sem prompts intermediários de rota. Para cada decisão candidata, aplicou o seguinte protocolo antes de redigir qualquer ADR:
+A partir daí, o Claude conduziu a investigação de forma autônoma. Para cada decisão candidata, antes de redigir qualquer ADR:
 
 - Identificou o commit que introduz a decisão e registrou o hash.
 - Cruzou o commit com as fontes textuais (atas, e-mail, Slack, postmortem) para recuperar data, autor e motivo declarado.
@@ -60,7 +60,28 @@ A partir daí, o Claude conduziu a investigação sem prompts intermediários de
 - Definiu a janela da decisão (primeiro registro até o último commit de implementação) e fixou a data da ADR dentro dela.
 - Avaliou o candidato pela regra dos 3 Es antes de abrir o arquivo.
 
-Antes de fechar cada ADR, rodou o verificador: todo hash citado passa em `git cat-file -e`, todo caminho entre crases existe no HEAD ou em `git log main -- <caminho>`, o status é um dos cinco valores válidos do MADR, e cada par `supersedes`/`amends` aparece nas duas ADRs envolvidas.
+Depois de rascunhar todas as ADRs, o Claude gerou um script Python de verificação e o especificou assim (prompt que escreveu para si mesmo ao planejar o script):
+
+```text
+Gera um script Python que reproduza o fluxo do avaliador sobre docs/adrs/.
+Para cada ADR-NNN-*.md diretamente na pasta:
+  - valida nome e numeração contínua a partir de 001;
+  - extrai os campos status e date dos metadados e verifica valores permitidos;
+  - confirma que a numeração segue a ordem das datas;
+  - verifica presença das seções obrigatórias (contexto, opções, decisão,
+    consequências positivas e negativas);
+  - extrai todos os hashes de commit citados e roda `git cat-file -e <hash>`;
+  - extrai todos os tokens entre crases que parecem caminhos e roda
+    `git log main -- <caminho>` para confirmar que existem no histórico;
+  - verifica reciprocidade de cada par supersedes/amends: se A declara
+    supersedes B, B tem de declarar superseded by A, e vice-versa;
+  - verifica que toda relação declarada nos metadados tem seta no Mermaid
+    do docs/adrs/README.md, e que nenhuma seta do Mermaid está ausente
+    nos metadados.
+Imprime um resumo e termina com código 1 se qualquer verificação falhar.
+```
+
+O script rodou fora do repositório; saída: 16 ADRs, 13 pares de relação, 0 erros.
 
 ## Onde a IA errou e como foi percebido
 
